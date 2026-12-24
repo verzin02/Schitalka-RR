@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Счётчик звонков</title>
+<style>
+:root{color-scheme:light;--bg:#f3f5fb;--card:#fff;--text:#1d2440;--mute:#626a86;--line:#dfe3f0;--plus:#4a55c8;--warn:#a83f36;--hero:#e6e8fb;--g:#17703a;--y:#855d00;--r:#b3261e}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#000;--card:#131419;--text:#eef0f7;--mute:#a0a5b8;--line:#2b2d38;--plus:#5661d6;--warn:#ff9d90;--hero:#1b1d33;--g:#5fd68a;--y:#ffd34d;--r:#ff7b72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:20px 16px}
+h1{font-size:1.4rem;margin:0 0 12px}h2{font-size:1.05rem;margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats b{display:block;font-size:1.9rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+small{color:var(--mute)}
+.row{display:flex;align-items:center;gap:10px}
+.row div{flex:1}
+output{font-size:2rem;font-weight:700;min-width:2.5ch;text-align:center;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);min-height:48px;padding:0 16px;touch-action:manipulation}
+.plus{background:var(--plus);border-color:var(--plus);color:#fff;font-size:2rem;width:84px;height:64px}
+.minus{font-size:1.4rem;width:48px}
+label{display:block;margin-top:10px}
+input{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+#msg{color:var(--warn);min-height:1.5em;margin:0 0 8px}
+.danger{color:var(--warn);border-color:var(--warn);width:100%}
+[hidden]{display:none}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+header h1{margin:0}
+.box{border-radius:18px}
+.stats{background:var(--hero);border-color:transparent}
+.stats .main{grid-column:1/-1}
+.main b{font-size:2.6rem}
+.wide{width:100%;margin-bottom:12px}
+button:hover{filter:brightness(1.1);border-color:var(--plus)}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid var(--plus);outline-offset:2px}
+header{flex-wrap:wrap;gap:8px}
+.stats{grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats>div{background:var(--card);border-radius:12px;padding:10px 4px}
+.stats b{font-size:1.6rem;line-height:1.3}
+.stats small{display:block;line-height:1.3}
+.stats .main{padding:14px}
+.stats .main b{font-size:2.8rem}
+.stats .main button{margin-top:8px;min-height:36px;font-size:.85rem}
+#garland{display:flex;justify-content:space-between;border-top:2px solid var(--mute);margin:0 8px 14px}
+#garland i{width:10px;height:15px;border-radius:50%;background:var(--r);animation:blink 1.6s infinite alternate}
+#garland i:nth-child(3n+2){background:var(--y);animation-delay:.5s}
+#garland i:nth-child(3n){background:var(--g);animation-delay:1s}
+#tree{display:block;margin:16px auto 0;width:110px}
+#snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+#snow i{position:absolute;top:-20px;font-style:normal;color:#8fb4e8;opacity:.8;animation:fall linear infinite}
+@keyframes blink{to{opacity:.3}}
+@keyframes fall{to{transform:translate(30px,105vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#snow{display:none}#garland i{animation:none}}
+.nodecor .decor{display:none}
+</style>
+</head>
+<body>
+<div id="snow" class="decor" aria-hidden="true"></div>
+<main>
+<div id="garland" class="decor" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<header><h1>Счётчик звонков</h1><div><button id="decorBtn"></button> <button id="theme"></button></div></header>
+
+<section class="box stats">
+  <div class="main"><b id="salary">0</b><small>заработанные бо</small><button id="eye">Скрыть сумму</button></div>
+    <div><b id="total">0</b><small>всего звонков</small></div>
+  <div><b id="escP">0%</b><small>эскалаций</small></div>
+  <div><b id="rateP">0%</b><small>Запрос RR</small></div>
+</section>
+
+<p id="msg" role="status"></p>
+
+<section class="box row"><div><h2>Обычные звонки</h2><small>решены без эскалации</small></div>
+  <button class="minus" data-k="solved" data-d="-1" aria-label="Убрать обычный звонок">−</button><output id="solved">0</output>
+  <button class="plus" data-k="solved" data-d="1" aria-label="Добавить обычный звонок">+</button></section>
+<section class="box row"><div><h2>Эскалации</h2><small>в обычные не добавляйте</small></div>
+  <button class="minus" data-k="esc" data-d="-1" aria-label="Убрать эскалацию">−</button><output id="esc">0</output>
+  <button class="plus" data-k="esc" data-d="1" aria-label="Добавить эскалацию">+</button></section>
+<section class="box row"><div><h2>Запрос RR</h2><small>сначала засчитайте звонок</small></div>
+  <button class="minus" data-k="rate" data-d="-1" aria-label="Убрать Запрос RR">−</button><output id="rate">0</output>
+  <button class="plus" data-k="rate" data-d="1" aria-label="Добавить Запрос RR">+</button></section>
+
+<button class="wide" id="toggle" aria-expanded="false" aria-controls="prices">Ввести стоимость тикетов</button>
+<section class="box" id="prices" hidden>
+  <label>За решённый звонок<input id="pSolved" type="password" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+  <label>За эскалированный звонок<input id="pEsc" type="password" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+  <p><small>Значения скрыты точками и сохраняются в этом браузере.</small></p>
+</section>
+
+<button class="danger" id="reset">Обнулить счётчики</button>
+<div class="box" id="confirm" hidden>
+  <p style="margin-top:0">Обнулить все счётчики? Ставки сохранятся.</p>
+  <button class="danger" id="yes">Да, обнулить</button>
+  <button id="no" style="width:100%;margin-top:8px">Отмена</button>
+</div>
+<svg id="tree" class="decor" viewBox="0 0 100 120" aria-hidden="true">
+  <path fill="#1f7a4d" d="M50 14 76 50H64L84 80H68L92 106H8L32 80H16L36 50H24Z"/>
+  <path fill="#7a4a2b" d="M43 106h14v12H43z"/>
+  <path fill="#ffd34d" d="m50 2 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z"/>
+  <g fill="#ff6b61"><circle cx="44" cy="44" r="4"/><circle cx="62" cy="70" r="4"/><circle cx="30" cy="96" r="4"/></g>
+  <g fill="#ffd34d"><circle cx="38" cy="72" r="4"/><circle cx="68" cy="95" r="4"/></g>
+</svg>
+</main>
+<script>
+const KEY='callCounter';
+let s={solved:0,esc:0,rate:0,pSolved:'',pEsc:'',theme:'',hide:false,decor:true};
+try{Object.assign(s,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+const price=v=>Number(v.replace(',','.'))||0;
+
+function render(note=''){
+  const total=s.solved+s.esc;
+  const pct=n=>total?fmt(Math.round(n/total*1000)/10)+'%':'0%';
+  const a=s.solved*price(s.pSolved), b=s.esc*price(s.pEsc);
+  for(const k of ['solved','esc','rate']) $(k).textContent=s[k];
+  $('total').textContent=total;
+  const val=n=>Math.round(n/total*1000)/10;
+  const paint=(id,c)=>$(id).style.color=total?`var(--${c})`:'';
+  const e=val(s.esc), r=val(s.rate);
+  paint('escP',e<10?'g':e<=15?'y':'r');
+  paint('rateP',r>=30?'g':r>=25?'y':'r');
+  $('escP').textContent=pct(s.esc);
+  $('rateP').textContent=pct(s.rate);
+  document.body.classList.toggle('nodecor',!s.decor);
+  $('decorBtn').textContent=s.decor?'Убрать украшения':'Вернуть украшения';
+  $('salary').textContent=s.hide?'••••':fmt(a+b);
+  $('eye').textContent=s.hide?'Показать сумму':'Скрыть сумму';
+  const dark=s.theme?s.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('theme').textContent=dark?'Белая тема':'Чёрная тема';
+  $('msg').textContent=note||(s.rate>total?'Запрос RR больше, чем звонков. Проверьте счётчики.':'');
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){$('msg').textContent='Браузер не даёт сохранить данные.'}
+}
+document.querySelectorAll('[data-k]').forEach(btn=>btn.onclick=()=>{
+  const k=btn.dataset.k, d=+btn.dataset.d;
+  if(k==='rate'&&d>0&&s.rate>=s.solved+s.esc) return render('Сначала засчитайте звонок: Запрос RR не может быть больше числа звонков.');
+  s[k]=Math.max(0,s[k]+d);
+  render();
+});
+for(const id of ['pSolved','pEsc']){
+  $(id).value=s[id];
+  $(id).oninput=e=>{
+    e.target.value=e.target.value.replace(/[^\d.,]/g,'');
+    s[id]=e.target.value;
+    render();
+  };
+}
+const ask=on=>{$('confirm').hidden=!on;$('reset').hidden=on};
+$('reset').onclick=()=>ask(true);
+$('no').onclick=()=>ask(false);
+$('yes').onclick=()=>{s.solved=s.esc=s.rate=0;ask(false);render()};
+$('theme').onclick=()=>{s.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';render()};
+$('eye').onclick=()=>{s.hide=!s.hide;render()};
+$('toggle').onclick=()=>{
+  const open=$('prices').hidden;
+  $('prices').hidden=!open;
+  $('toggle').setAttribute('aria-expanded',open);
+  $('toggle').textContent=open?'Спрятать стоимость тикетов':'Ввести стоимость тикетов';
+};
+$('decorBtn').onclick=()=>{s.decor=!s.decor;render()};
+for(let i=0;i<35;i++){
+  const f=document.createElement('i');
+  f.textContent='❄';
+  f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*12}px;animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*18}s`;
+  $('snow').append(f);
+}
+render();
+</script>
+</body>
+</html>
