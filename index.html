@@ -61,7 +61,7 @@ header{flex-wrap:wrap;gap:8px}
 <div id="snow" class="decor" aria-hidden="true"></div>
 <main>
 <div id="garland" class="decor" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<header><h1>Счётчик звонков</h1><div><button id="decorBtn"></button> <button id="theme"></button></div></header>
+<header><h1>Счётчик звонков</h1><div> <button id="theme"></button></div></header>
 
 <section class="box stats">
   <div class="main"><b id="salary">0</b><small>заработанные бо</small><button id="eye">Скрыть сумму</button></div>
@@ -124,8 +124,6 @@ function render(note=''){
   paint('rateP',r>=30?'g':r>=25?'y':'r');
   $('escP').textContent=pct(s.esc);
   $('rateP').textContent=pct(s.rate);
-  document.body.classList.toggle('nodecor',!s.decor);
-  $('decorBtn').textContent=s.decor?'Убрать украшения':'Вернуть украшения';
   $('salary').textContent=s.hide?'••••':fmt(a+b);
   $('eye').textContent=s.hide?'Показать сумму':'Скрыть сумму';
   const dark=s.theme?s.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -160,7 +158,6 @@ $('toggle').onclick=()=>{
   $('toggle').setAttribute('aria-expanded',open);
   $('toggle').textContent=open?'Спрятать стоимость тикетов':'Ввести стоимость тикетов';
 };
-$('decorBtn').onclick=()=>{s.decor=!s.decor;render()};
 for(let i=0;i<35;i++){
   const f=document.createElement('i');
   f.textContent='❄';
